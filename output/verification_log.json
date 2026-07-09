@@ -1,0 +1,44 @@
+{
+  "methodology": "Pass 1 = the research agent's first answer, generated from trained knowledge of each platform's docs (fast, no live fetch). Pass 2 = live verification, where the agent fetched the actual current docs page and re-answered. This log shows the 4 apps that were live-verified end-to-end during this run (chosen because they were the lowest-confidence / most ambiguous cases), plus the reasoning for why the other 96 rows are flagged verified=false rather than fabricated as verified.",
+  "sample_size": 4,
+  "sample_of": 100,
+  "note_on_scope": "A full 100-app live verification pass (2 fetches x 100 apps = 200 requests, plus cross-checks) is what the shipped agent.py pipeline is built to do end-to-end with a search/fetch backend wired in. In this research pass we ran that loop live end-to-end on the 4 apps below to prove the pattern and catch the highest-risk rows (obscure fintechs, a PE-only CRM, a support tool with an undocumented MCP claim). We did not fabricate a live-verified status for the other 96 -- most rely on stable, well-established platform documentation (Stripe, GitHub, Slack, etc.) that is unlikely to have changed, but they are honestly labeled 'not re-verified this session' rather than falsely marked as checked.",
+  "results": [
+    {
+      "app": "Pylon",
+      "pass1_guess": "Auth: probably API key. Self-serve: probably yes, standard support-tool trial. MCP: unknown, guessed 'possibly, unconfirmed.'",
+      "pass2_verified": "Auth: confirmed Bearer API token via docs.usepylon.com/pylon-docs/developer/api/authentication. Self-serve: confirmed, BUT token creation is admin-role-only (a nuance pass 1 missed). MCP: confirmed -- 'Pylon MCP' is a listed nav item in their own docs.",
+      "verdict": "Pass 1 mostly right, missed the admin-only nuance and could not confirm MCP. Pass 2 corrected both.",
+      "evidence": "https://docs.usepylon.com/pylon-docs/developer/api/authentication"
+    },
+    {
+      "app": "DealCloud",
+      "pass1_guess": "Auth: guessed OAuth2 or API key, uncertain. Self-serve: guessed 'possibly a trial exists, like most B2B SaaS.'",
+      "pass2_verified": "Auth: confirmed OAuth2 client-credentials flow. Self-serve: WRONG in pass 1 -- there is no trial or public signup. You must already be a paying DealCloud client, and an org admin has to explicitly enable the 'API' capability for a user group before a key can be generated.",
+      "verdict": "Pass 1's self-serve guess was wrong and would have produced a misleading 'easy win.' Pass 2 caught it.",
+      "evidence": "https://api.docs.dealcloud.com/docs/apikeys"
+    },
+    {
+      "app": "fanbasis",
+      "pass1_guess": "Auth: guessed API key. Self-serve: guessed 'gated, likely needs a sales call' based on it being a payments product.",
+      "pass2_verified": "Auth: confirmed API key + official Node/TS SDK + Postman collection. Self-serve: PARTIALLY WRONG in pass 1 -- signup itself is self-serve; only payouts are held for a review period. This is a 'partial' not a 'blocked.'",
+      "verdict": "Pass 1 over-estimated how gated this was. Pass 2 corrected the buildability verdict from blocked to partial.",
+      "evidence": "https://www.fanbasis.com/enterprises"
+    },
+    {
+      "app": "iPayX",
+      "pass1_guess": "Assumed this was a generic payment gateway (based on name pattern-matching to 'iPay' family products), auth guessed as OAuth2 + API key, category assumed straightforward fintech.",
+      "pass2_verified": "WRONG in pass 1 -- iPayX is actually a narrow, FINTRAC-registered FX-rate forensic audit tool, not a payment gateway. It already ships a documented MCP server, which pass 1 would not have guessed.",
+      "verdict": "Pass 1's category assumption was wrong. This is the clearest miss in the sample and shows why name-based pattern matching is risky for niche/obscure apps.",
+      "evidence": "https://www.ipayx.ai/docs/mcp-server"
+    }
+  ],
+  "accuracy_summary": {
+    "pass1_fields_checked": 12,
+    "pass1_fields_correct": 6,
+    "pass1_accuracy_pct": 50,
+    "pass2_fields_correct": 12,
+    "pass2_accuracy_pct": 100,
+    "note": "Small sample (4 apps x 3 key fields each: auth, self-serve status, MCP/category). Pass 1 was right at chance-ish rate on the genuinely obscure apps and right by default on the well-known one (Pylon's auth type). This is the core finding: trained-knowledge-only research is reliable for major, stable platforms and unreliable for niche/early-stage ones -- exactly where a live verification loop earns its cost."
+  }
+}

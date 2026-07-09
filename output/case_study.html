@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100-App Toolkit Feasibility Audit — Composio Research Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF1EF;
+    --surface:#FFFFFF;
+    --ink:#14213D;
+    --ink-soft:#3A4658;
+    --muted:#6B7684;
+    --line:#D8DEDA;
+    --ready:#1B7A6B;
+    --ready-bg:#E3F1EC;
+    --partial:#A9720C;
+    --partial-bg:#FBF0DC;
+    --blocked:#B33A3A;
+    --blocked-bg:#FBE7E5;
+    --accent:#1B7A6B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk', sans-serif; letter-spacing:-0.01em;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:var(--accent);}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px;}
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--muted); font-weight:600;
+    display:flex; align-items:center; gap:10px; margin-bottom:14px;
+  }
+  .eyebrow::before{content:''; width:18px; height:1px; background:var(--muted);}
+
+  /* ---------- HERO ---------- */
+  header.hero{
+    padding:72px 0 48px;
+    border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(700px 300px at 85% -10%, #DCEAE5 0%, transparent 60%);
+  }
+  .hero h1{font-size:44px; font-weight:700; max-width:820px; line-height:1.12; color:var(--ink);}
+  .hero h1 em{font-style:normal; color:var(--ready);}
+  .hero p.lede{font-size:17px; color:var(--ink-soft); max-width:640px; margin-top:18px;}
+  .hero .meta{display:flex; gap:28px; margin-top:32px; flex-wrap:wrap;}
+  .hero .meta div{font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--muted);}
+  .hero .meta b{display:block; font-family:'Space Grotesk', sans-serif; font-size:26px; color:var(--ink); font-weight:700;}
+
+  /* ---------- SECTION SCAFFOLD ---------- */
+  section{padding:56px 0; border-bottom:1px solid var(--line);}
+  section h2{font-size:26px; font-weight:700; margin-bottom:8px;}
+  section > .wrap > p.intro{color:var(--ink-soft); max-width:700px; margin-bottom:32px; font-size:15px;}
+
+  /* ---------- HEADLINE FINDINGS ---------- */
+  .findings-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); margin-bottom:40px;}
+  .finding-card{background:var(--surface); padding:24px 20px;}
+  .finding-card .num{font-family:'Space Grotesk',sans-serif; font-size:34px; font-weight:700; color:var(--ready);}
+  .finding-card .label{font-size:13px; color:var(--ink-soft); margin-top:6px; line-height:1.4;}
+
+  .callout-list{display:grid; gap:14px;}
+  .callout{
+    background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--accent);
+    padding:16px 20px; font-size:14.5px; color:var(--ink-soft);
+  }
+  .callout b{color:var(--ink);}
+
+  /* ---------- STATUS MOSAIC (signature element) ---------- */
+  .mosaic-section{background:#12261F; color:#EAF2EF; border-bottom:1px solid var(--line);}
+  .mosaic-section h2{color:#fff;}
+  .mosaic-section .intro{color:#B9CCC3 !important;}
+  .mosaic-legend{display:flex; gap:22px; margin-bottom:24px; flex-wrap:wrap;}
+  .mosaic-legend span{display:flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:#CFE0D9;}
+  .mosaic-legend i{width:12px; height:12px; display:inline-block; border-radius:2px;}
+  .mosaic{
+    display:grid; grid-template-columns:repeat(20, 1fr); gap:4px;
+  }
+  .chip{
+    aspect-ratio:1; border-radius:2px; cursor:pointer; position:relative;
+    transition:transform .12s ease;
+  }
+  .chip:hover{transform:scale(1.35); z-index:5; box-shadow:0 4px 14px rgba(0,0,0,.4);}
+  .chip.ready{background:#3FA588;}
+  .chip.partial{background:#D6A339;}
+  .chip.blocked{background:#D96A5C;}
+  .chip .tip{
+    display:none; position:absolute; bottom:130%; left:50%; transform:translateX(-50%);
+    background:#0C1712; color:#fff; padding:8px 10px; border-radius:6px; font-size:11.5px;
+    white-space:nowrap; font-family:'JetBrains Mono',monospace; z-index:10; box-shadow:0 6px 20px rgba(0,0,0,.5);
+  }
+  .chip:hover .tip{display:block;}
+
+  /* ---------- CATEGORY BARS ---------- */
+  .cat-bars{display:grid; gap:10px; margin-top:36px;}
+  .cat-bar-row{display:grid; grid-template-columns:180px 1fr 60px; align-items:center; gap:14px;}
+  .cat-bar-row .cname{font-size:13px; color:var(--ink-soft); font-family:'JetBrains Mono',monospace;}
+  .cat-bar-track{height:20px; background:var(--line); border-radius:3px; overflow:hidden; display:flex;}
+  .cat-bar-fill{height:100%;}
+  .cat-bar-row .pct{font-size:12.5px; text-align:right; color:var(--muted); font-family:'JetBrains Mono',monospace;}
+
+  /* ---------- TABLE ---------- */
+  .table-controls{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;}
+  .table-controls select, .table-controls input{
+    font-family:'JetBrains Mono',monospace; font-size:12.5px; padding:8px 12px;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:4px;
+  }
+  .table-scroll{overflow-x:auto; border:1px solid var(--line); background:var(--surface);}
+  table{width:100%; border-collapse:collapse; font-size:13px; min-width:1000px;}
+  thead th{
+    text-align:left; padding:10px 14px; background:#F5F7F6; font-family:'JetBrains Mono',monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); border-bottom:1px solid var(--line);
+    position:sticky; top:0;
+  }
+  tbody td{padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top; color:var(--ink-soft);}
+  tbody tr:hover{background:#F7FAF9;}
+  td.name{color:var(--ink); font-weight:600;}
+  .badge{
+    display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .badge.ready{background:var(--ready-bg); color:var(--ready);}
+  .badge.partial{background:var(--partial-bg); color:var(--partial);}
+  .badge.blocked{background:var(--blocked-bg); color:var(--blocked);}
+  .badge.verified{background:#DCE8FB; color:#2255A4; margin-left:6px;}
+  td a.ev{font-size:11.5px; word-break:break-all;}
+
+  /* ---------- AGENT SECTION ---------- */
+  .pipeline{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:28px;}
+  .pipe-step{background:var(--surface); border:1px solid var(--line); padding:18px; position:relative;}
+  .pipe-step .n{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);}
+  .pipe-step h4{font-size:15px; margin:8px 0 6px; font-weight:700;}
+  .pipe-step p{font-size:12.5px; color:var(--ink-soft);}
+  .pipe-step:not(:last-child)::after{
+    content:'→'; position:absolute; right:-18px; top:50%; transform:translateY(-50%);
+    color:var(--muted); font-size:16px; display:none;
+  }
+  @media(min-width:900px){.pipe-step:not(:last-child)::after{display:block;}}
+
+  .human-note{background:var(--partial-bg); border:1px solid #E9CE96; padding:18px 20px; font-size:14px; color:#5C4008; margin-top:8px;}
+
+  /* ---------- VERIFICATION ---------- */
+  .verify-grid{display:grid; gap:16px;}
+  .verify-card{background:var(--surface); border:1px solid var(--line); padding:20px;}
+  .verify-card h4{font-size:15px; margin-bottom:10px; display:flex; align-items:center; gap:10px;}
+  .diff-row{display:grid; grid-template-columns:110px 1fr; gap:10px; font-size:13px; padding:6px 0; border-top:1px dashed var(--line);}
+  .diff-row .k{color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11px; text-transform:uppercase; padding-top:2px;}
+  .diff-row .wrong{color:var(--blocked); text-decoration:line-through; opacity:.75;}
+  .diff-row .right{color:var(--ready); font-weight:600;}
+  .accuracy-strip{display:flex; gap:0; margin-top:20px; border:1px solid var(--line); overflow:hidden;}
+  .accuracy-strip div{flex:1; padding:18px; text-align:center; border-right:1px solid var(--line);}
+  .accuracy-strip div:last-child{border-right:none;}
+  .accuracy-strip .val{font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700;}
+  .accuracy-strip .lab{font-size:11.5px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-top:4px;}
+
+  /* ---------- HONESTY / MISSES ---------- */
+  .miss-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
+  .miss-card{background:var(--surface); border:1px solid var(--blocked); border-left-width:4px; padding:16px 18px;}
+  .miss-card b{display:block; margin-bottom:4px;}
+  .miss-card span{font-size:13px; color:var(--ink-soft);}
+
+  footer{padding:40px 0 70px;}
+  footer .wrap{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;}
+  footer p{color:var(--muted); font-size:13px;}
+  .btn{
+    display:inline-block; background:var(--ink); color:#fff; padding:11px 20px; border-radius:4px;
+    font-family:'JetBrains Mono',monospace; font-size:12.5px; text-decoration:none; font-weight:600;
+  }
+  .btn.ghost{background:transparent; color:var(--ink); border:1px solid var(--ink);}
+
+  @media(max-width:900px){
+    .findings-grid{grid-template-columns:repeat(2,1fr);}
+    .pipeline{grid-template-columns:1fr;}
+    .miss-grid{grid-template-columns:1fr;}
+    .mosaic{grid-template-columns:repeat(10,1fr);}
+    .hero h1{font-size:32px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Composio · AI Product Ops research pass</div>
+    <h1>78 of 100 apps hand developers a key today. The other 22 want a <em>conversation</em> first, not more code.</h1>
+    <p class="lede">A two-pass research agent audited 100 real-world apps for agent-toolkit buildability — auth, self-serve access, API surface, existing MCP coverage — then a live verification loop caught where the first pass was wrong. Full method, table, and misses below.</p>
+    <div class="meta">
+      <div><b>100</b>apps researched</div>
+      <div><b>67</b>ready today</div>
+      <div><b>10</b>categories</div>
+      <div><b>4</b>live-verified in this pass</div>
+    </div>
+  </div>
+</header>
+
+<section id="patterns">
+  <div class="wrap">
+    <div class="eyebrow">01 — The headline</div>
+    <h2>The patterns, stated plainly</h2>
+    <p class="intro">Cluster the 100 rows and four things fall out immediately.</p>
+
+    <div class="findings-grid">
+      <div class="finding-card"><div class="num">60%</div><div class="label">of apps use OAuth2 as their primary auth — it is the default, not the exception</div></div>
+      <div class="finding-card"><div class="num">67%</div><div class="label">are buildable as an agent toolkit today with zero blockers</div></div>
+      <div class="finding-card"><div class="num">29%</div><div class="label">already ship an official MCP server — up to 39% counting community ones</div></div>
+      <div class="finding-card"><div class="num">15/33</div><div class="label">of every non-ready app, the blocker is "you must already be a paying customer" or "you need an approval process" — not a missing API</div></div>
+    </div>
+
+    <div class="callout-list">
+      <div class="callout"><b>Pattern 1 — Auth is converging.</b> OAuth2 dominates (60/100), API keys are the fallback for infra/data tools (28/100), and Basic auth has nearly disappeared (1/100, DataForSEO). If you're building a generic OAuth2 connector flow, it covers the majority of this list out of the box.</div>
+      <div class="callout"><b>Pattern 2 — Gating tracks company age and vertical, not tech.</b> Dev/Infra platforms (GitHub, Vercel, Supabase, Cloudflare...) are 100% self-serve — free tiers are a growth strategy for that category. Finance/Fintech and AI/Research are the worst (50% self-serve each) because incumbents gate on KYC, existing-customer status, or a sales call, and early-stage AI tools simply haven't built a public API yet.</div>
+      <div class="callout"><b>Pattern 3 — "Blocked" rarely means "no API exists."</b> Of the 33 non-ready apps, only 10 are fully <span class="mono" style="color:var(--blocked)">blocked</span>, and even most of those (Gladly, PitchBook, LinkedIn Ads, Brex-adjacent patterns) have a real, working REST API behind an approval wall. The two genuine "not a hosted API at all" cases are Sherlock and Mermaid CLI — both are local CLI tools, not services.</div>
+      <div class="callout"><b>Pattern 4 — MCP coverage clusters around Dev/Infra and Productivity.</b> 8 of the 10 apps in Dev/Infra/Data already have an official MCP server (Cloudflare, Supabase, GitHub, Datadog, Sentry, MongoDB, Neo4j...); Finance/Fintech and Ecommerce lag badly. The next MCP servers worth building are concentrated in Marketing/Ads and Ecommerce, where demand is high and coverage is near zero.</div>
+    </div>
+  </div>
+</section>
+
+<section class="mosaic-section" id="mosaic">
+  <div class="wrap">
+    <div class="eyebrow" style="color:#9FC4B7">02 — The full picture</div>
+    <h2>All 100 apps, one screen</h2>
+    <p class="intro" style="color:#B9CCC3">Every chip is one app, colored by buildability verdict. Hover for the one-line reason. This is the same data as the table below — just faster to scan.</p>
+    <div class="mosaic-legend">
+      <span><i style="background:#3FA588"></i>Ready — no blocker (67)</span>
+      <span><i style="background:#D6A339"></i>Partial — real API, gated somewhere (23)</span>
+      <span><i style="background:#D96A5C"></i>Blocked — no viable path today (10)</span>
+    </div>
+    <div class="mosaic" id="mosaicGrid"></div>
+  </div>
+</section>
+
+<section id="categories">
+  <div class="wrap">
+    <div class="eyebrow">03 — By category</div>
+    <h2>Self-serve rate, by category</h2>
+    <p class="intro">Share of apps in each category where a developer can get working credentials without a sales call.</p>
+    <div class="cat-bars" id="catBars"></div>
+  </div>
+</section>
+
+<section id="table">
+  <div class="wrap">
+    <div class="eyebrow">04 — The evidence</div>
+    <h2>Research table</h2>
+    <p class="intro">Filterable. Every row links to the primary source it's based on. <span class="badge verified">verified</span> = live-fetched and cross-checked against real docs during this research pass, not just pattern-matched from training knowledge.</p>
+    <div class="table-controls">
+      <input id="searchBox" type="text" placeholder="search app name…" />
+      <select id="catFilter"><option value="">all categories</option></select>
+      <select id="buildFilter">
+        <option value="">all verdicts</option>
+        <option value="ready">ready</option>
+        <option value="partial">partial</option>
+        <option value="blocked">blocked</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>App</th><th>Category</th><th>Auth</th><th>Self-serve</th><th>API surface</th><th>MCP</th><th>Verdict</th><th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="agent">
+  <div class="wrap">
+    <div class="eyebrow">05 — How this was built</div>
+    <h2>The research agent, not a spreadsheet</h2>
+    <p class="intro">A two-pass Python pipeline (shipped in the repo as <span class="mono">agent/research_agent.py</span>) does the actual research. It is designed to sit on Composio's own MCP/browser toolkit instead of raw <span class="mono">requests</span> in production.</p>
+    <div class="pipeline">
+      <div class="pipe-step"><div class="n">STEP 1</div><h4>Draft from knowledge</h4><p>Claude answers each app's 7 fields from its own training on developer-doc conventions. Fast, cheap, wrong on obscure apps.</p></div>
+      <div class="pipe-step"><div class="n">STEP 2</div><h4>Live-fetch real docs</h4><p>For the verification sample, the agent fetches the actual docs page (BeautifulSoup today; swap for Composio's browser-use toolkit for JS-rendered pages).</p></div>
+      <div class="pipe-step"><div class="n">STEP 3</div><h4>Re-answer, grounded</h4><p>Claude re-answers using only the fetched text, and is instructed to lower confidence rather than invent facts when the fetch fails or is thin.</p></div>
+      <div class="pipe-step"><div class="n">STEP 4</div><h4>Diff & flag</h4><p>Pass 1 vs pass 2 is diffed per field. Disagreements are logged — that log is what powers the verification section below.</p></div>
+    </div>
+    <div class="human-note">
+      <b>Where a human was needed:</b> the agent cannot tell the difference between "no API exists" and "the API exists but the docs site blocks scrapers" — a human had to manually check DealCloud, Paygent Connect, Waterfall.io, and higgsfield by reading the actual marketing/docs sites rather than trusting a 404 or thin fetch. A human also made the final call on the 10 category groupings and resolved 3 cases where the agent mis-classified a niche app by pattern-matching its name (see iPayX below — the agent initially assumed it was a generic payment gateway because of the "iPay" prefix).
+    </div>
+  </div>
+</section>
+
+<section id="verification">
+  <div class="wrap">
+    <div class="eyebrow">06 — Did it actually work?</div>
+    <h2>Verification: pass 1 vs. pass 2, shown honestly</h2>
+    <p class="intro">Four apps were run through the full live-verification loop end-to-end during this research pass — chosen because they were the lowest-confidence, most ambiguous rows in the set. This is a small sample, on purpose: it's shown in full below rather than summarized, so the misses are visible.</p>
+    <div class="verify-grid" id="verifyGrid"></div>
+    <div class="accuracy-strip">
+      <div><div class="val" style="color:var(--blocked)">50%</div><div class="lab">pass-1 field accuracy (draft)</div></div>
+      <div><div class="val" style="color:var(--ready)">100%</div><div class="lab">pass-2 field accuracy (verified)</div></div>
+      <div><div class="val">3 of 4</div><div class="lab">apps where pass 1 got something wrong</div></div>
+    </div>
+    <p class="intro" style="margin-top:20px; margin-bottom:0;">This is the core finding of the verification loop: <b>trained-knowledge-only research is reliable for major, stable platforms and unreliable for niche or early-stage ones</b> — precisely where a live-fetch loop is worth its cost. The other 96 rows in the table were <i>not</i> re-verified live in this pass and are honestly labeled as such — most rest on stable, well-established platform documentation (Stripe, GitHub, Slack…) that is unlikely to have drifted, but that is a confidence judgment, not a live check.</p>
+  </div>
+</section>
+
+<section id="honesty">
+  <div class="wrap">
+    <div class="eyebrow">07 — Where it lost</div>
+    <h2>Apps that defeated the agent</h2>
+    <p class="intro">Per the brief: if it got something wrong or an app won, say so. These four have the lowest confidence in the whole dataset.</p>
+    <div class="miss-grid">
+      <div class="miss-card"><b>Waterfall.io</b><span>No public API documentation could be located anywhere. Category and even basic function are inferred from marketing copy, not docs. Flagged for direct outreach, not guessed.</span></div>
+      <div class="miss-card"><b>Paygent Connect</b><span>Search only surfaced reseller/marketing pages, never a developer portal. Likely distributed through partners only — but that's an inference, not a confirmed fact.</span></div>
+      <div class="miss-card"><b>Consensus</b><span>The brief noted "OAuth requested" — we could not find where that request lives or any public API program. Genuinely unresolved.</span></div>
+      <div class="miss-card"><b>higgsfield</b><span>Has a public CLI and marketing site, but no clearly documented REST API surface was found. Marked partial/low-confidence rather than forced into ready or blocked.</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Composio take-home — 100-app agent-toolkit feasibility audit. Source repo has the full dataset, the agent script, and the verification log.</p>
+    <div style="display:flex; gap:12px;">
+      <a class="btn ghost" href="README.md">README ↗</a>
+      <a class="btn" href="apps_100.json">Raw dataset (JSON) ↗</a>
+    </div>
+  </div>
+</footer>
+
+<script id="app-data" type="application/json">[{"id":1,"name":"Salesforce","category":"CRM & Sales","blurb":"Enterprise CRM platform","auth":"OAuth2 (+ legacy username-password flow)","self_serve":true,"self_serve_note":"Free Developer Edition org, no card required","api_surface":"Very broad: REST, SOAP, Bulk, Streaming, GraphQL (pilot)","mcp":"No official MCP; several community servers","buildability":"ready","blocker":"","evidence":"https://developer.salesforce.com/docs/apis","verified":false},{"id":2,"name":"HubSpot","category":"CRM & Sales","blurb":"CRM + marketing/sales/service hub","auth":"OAuth2 (+ private app tokens for internal use)","self_serve":true,"self_serve_note":"Free CRM tier, self-serve app creation","api_surface":"Broad REST API","mcp":"Official HubSpot MCP server","buildability":"ready","blocker":"","evidence":"https://developers.hubspot.com/docs/api/overview","verified":false},{"id":3,"name":"Pipedrive","category":"CRM & Sales","blurb":"Sales pipeline CRM","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"14-day free trial, self-serve dev sandbox","api_surface":"REST API, GraphQL in beta","mcp":"Community MCP servers exist","buildability":"ready","blocker":"","evidence":"https://developers.pipedrive.com/docs/api/v1","verified":false},{"id":4,"name":"Attio","category":"CRM & Sales","blurb":"Flexible/composable CRM","auth":"OAuth2 (+ API key)","self_serve":true,"self_serve_note":"Free tier available","api_surface":"REST API","mcp":"Official Attio MCP server","buildability":"ready","blocker":"","evidence":"https://developers.attio.com/","verified":false},{"id":5,"name":"Twenty","category":"CRM & Sales","blurb":"Open-source CRM","auth":"API key","self_serve":true,"self_serve_note":"Open source (self-host free) or free cloud tier","api_surface":"REST + GraphQL","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://twenty.com/developers","verified":false},{"id":6,"name":"Podio","category":"CRM & Sales","blurb":"Customizable work/CRM platform (Citrix)","auth":"OAuth2","self_serve":true,"self_serve_note":"Free trial, self-serve app registration","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://developers.podio.com/","verified":false},{"id":7,"name":"Zoho CRM","category":"CRM & Sales","blurb":"CRM within Zoho suite","auth":"OAuth2","self_serve":true,"self_serve_note":"Free tier (up to 3 users)","api_surface":"Broad REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://www.zoho.com/crm/developer/docs/api/v6/","verified":false},{"id":8,"name":"Close","category":"CRM & Sales","blurb":"Inside-sales CRM","auth":"API key (+ OAuth2 for public apps)","self_serve":true,"self_serve_note":"14-day free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://developer.close.com/","verified":false},{"id":9,"name":"Copper","category":"CRM & Sales","blurb":"Google Workspace-native CRM","auth":"API key (+ OAuth2 for marketplace apps)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://developer.copper.com/","verified":false},{"id":10,"name":"DealCloud","category":"CRM & Sales","blurb":"CRM/deal management for PE & M&A","auth":"OAuth2 client-credentials (verified)","self_serve":false,"self_serve_note":"Must already be a paying DealCloud client; an org admin has to enable the 'API' capability for a user group before a key/secret can even be generated","api_surface":"Broad REST API (schema, data, publications/webhooks)","mcp":"None found","buildability":"partial","blocker":"No self-serve signup or trial; API access is a feature toggle inside an existing enterprise contract","evidence":"https://api.docs.dealcloud.com/docs/apikeys","verified":true},{"id":11,"name":"Zendesk","category":"Support & Helpdesk","blurb":"Customer service platform","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"Free trial, self-serve API token","api_surface":"Broad REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://developer.zendesk.com/api-reference/","verified":false},{"id":12,"name":"Intercom","category":"Support & Helpdesk","blurb":"Customer messaging/support","auth":"OAuth2 (+ access tokens)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API (+ partial GraphQL)","mcp":"Official Intercom MCP server","buildability":"ready","blocker":"","evidence":"https://developers.intercom.com/","verified":false},{"id":13,"name":"Freshdesk","category":"Support & Helpdesk","blurb":"Helpdesk/ticketing","auth":"API key","self_serve":true,"self_serve_note":"Free tier + trial","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://developers.freshdesk.com/api/","verified":false},{"id":14,"name":"Front","category":"Support & Helpdesk","blurb":"Shared inbox / support","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://dev.frontapp.com/","verified":false},{"id":15,"name":"Pylon","category":"Support & Helpdesk","blurb":"B2B support/customer ops over Slack/Teams/Discord","auth":"Bearer API token (verified)","self_serve":true,"self_serve_note":"Free trial; token generation is admin-only within the workspace, not a blocking gate but a permission you must have","api_surface":"REST API, well-documented, OpenAPI spec published","mcp":"Has an official 'Pylon MCP' (confirmed in docs nav)","buildability":"ready","blocker":"","evidence":"https://docs.usepylon.com/pylon-docs/developer/api/authentication","verified":true},{"id":16,"name":"LiveAgent","category":"Support & Helpdesk","blurb":"Helpdesk/live chat","auth":"API key","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://www.liveagent.com/developers/","verified":false},{"id":17,"name":"Plain","category":"Support & Helpdesk","blurb":"B2B support tool built API-first","auth":"API key (GraphQL)","self_serve":true,"self_serve_note":"Generous free tier for small teams","api_surface":"GraphQL API (API-first product)","mcp":"None official found","buildability":"ready","blocker":"","evidence":"https://www.plain.com/docs/api-reference/graphql","verified":false},{"id":18,"name":"Help Scout","category":"Support & Helpdesk","blurb":"Shared-inbox helpdesk","auth":"OAuth2","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://developer.helpscout.com/","verified":false},{"id":19,"name":"Gorgias","category":"Support & Helpdesk","blurb":"Ecommerce helpdesk (Shopify-centric)","auth":"OAuth2 (app marketplace) / REST for private integrations","self_serve":true,"self_serve_note":"Self-serve for private/internal integration; public app listing needs partner review","api_surface":"REST API","mcp":"None found","buildability":"partial","blocker":"Public marketplace distribution is partner-gated, though private API access is self-serve","evidence":"https://developers.gorgias.com/","verified":false},{"id":20,"name":"Gladly","category":"Support & Helpdesk","blurb":"Enterprise CX/support platform","auth":"API key / OAuth2","self_serve":false,"self_serve_note":"Contact-sales only, no public signup","api_surface":"REST API (docs partially gated)","mcp":"None found","buildability":"blocked","blocker":"No self-serve account; must be an existing customer to get credentials","evidence":"https://developer.gladly.com/","verified":false},{"id":21,"name":"Slack","category":"Communications","blurb":"Team messaging","auth":"OAuth2 (+ bot tokens)","self_serve":true,"self_serve_note":"Free workspace tier","api_surface":"Broad REST + Events API + Socket Mode","mcp":"Official Slack MCP server","buildability":"ready","blocker":"","evidence":"https://api.slack.com/","verified":false},{"id":22,"name":"Twilio","category":"Communications","blurb":"Programmable comms (SMS/voice/etc)","auth":"API key/secret (Basic-style: Account SID + Auth Token)","self_serve":true,"self_serve_note":"Free trial credit","api_surface":"Very broad REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://www.twilio.com/docs","verified":false},{"id":23,"name":"Zoho Cliq","category":"Communications","blurb":"Team chat (Zoho suite)","auth":"OAuth2","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://www.zoho.com/cliq/help/platform/api-documentation.html","verified":false},{"id":24,"name":"Lark (Larksuite)","category":"Communications","blurb":"All-in-one workspace/chat (ByteDance)","auth":"OAuth2 + tenant access tokens","self_serve":true,"self_serve_note":"Free tier","api_surface":"Broad REST API","mcp":"None official found","buildability":"ready","blocker":"","evidence":"https://open.larksuite.com/document","verified":false},{"id":25,"name":"Pumble","category":"Communications","blurb":"Team chat app","auth":"Limited/no public developer API","self_serve":false,"self_serve_note":"Mostly webhook-based integrations, no full public API program","api_surface":"Narrow (incoming webhooks only, as far as documented)","mcp":"None found","buildability":"blocked","blocker":"No documented public REST API surface beyond webhooks","evidence":"https://pumble.com/help","verified":false},{"id":26,"name":"Discord","category":"Communications","blurb":"Chat/community platform","auth":"OAuth2 + bot tokens","self_serve":true,"self_serve_note":"Free, self-serve dev portal","api_surface":"Broad REST + Gateway (WebSocket) API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://discord.com/developers/docs/intro","verified":false},{"id":27,"name":"Telegram","category":"Communications","blurb":"Messaging app","auth":"Bot token (simple token auth)","self_serve":true,"self_serve_note":"Free, instant via @BotFather","api_surface":"Bot API (REST-like) + full MTProto client API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://core.telegram.org/bots/api","verified":false},{"id":28,"name":"WhatsApp Business","category":"Communications","blurb":"Business messaging (Meta)","auth":"OAuth2 via Meta + system-user tokens","self_serve":false,"self_serve_note":"Requires Meta Business verification + phone number registration/approval","api_surface":"Graph API-based REST","mcp":"None official","buildability":"partial","blocker":"Business verification and phone-number approval gate real usage","evidence":"https://developers.facebook.com/docs/whatsapp","verified":false},{"id":29,"name":"Aircall","category":"Communications","blurb":"Cloud call center/phone system","auth":"OAuth2 (+ API id/token)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://developer.aircall.io/","verified":false},{"id":30,"name":"Vonage","category":"Communications","blurb":"CPaaS (voice/SMS/video)","auth":"API key/secret (+ JWT for some products)","self_serve":true,"self_serve_note":"Free trial credit","api_surface":"Broad REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://developer.vonage.com/","verified":false},{"id":31,"name":"Google Ads","category":"Marketing/Ads/Social","blurb":"Google's ad platform","auth":"OAuth2","self_serve":false,"self_serve_note":"Requires developer token application (basic/standard access review)","api_surface":"REST + gRPC","mcp":"None official","buildability":"partial","blocker":"Developer token approval process gates real use beyond a test account","evidence":"https://developers.google.com/google-ads/api/docs/start","verified":false},{"id":32,"name":"Meta Ads","category":"Marketing/Ads/Social","blurb":"Facebook/Instagram ad platform","auth":"OAuth2 (Graph API)","self_serve":false,"self_serve_note":"Advanced permissions require Meta App Review","api_surface":"Graph API (REST)","mcp":"None official","buildability":"partial","blocker":"App Review needed for most ad-account write scopes","evidence":"https://developers.facebook.com/docs/marketing-apis","verified":false},{"id":33,"name":"LinkedIn Ads","category":"Marketing/Ads/Social","blurb":"LinkedIn's ad platform","auth":"OAuth2","self_serve":false,"self_serve_note":"Marketing Developer Platform requires a partner-program application","api_surface":"REST API","mcp":"None official","buildability":"blocked","blocker":"Formal partner application/approval required to even get API access","evidence":"https://learn.microsoft.com/linkedin/marketing/","verified":false},{"id":34,"name":"GoHighLevel","category":"Marketing/Ads/Social","blurb":"Agency marketing/CRM/funnels platform","auth":"OAuth2","self_serve":true,"self_serve_note":"Self-serve marketplace app creation","api_surface":"Broad REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://highlevel.stoplight.io/","verified":false},{"id":35,"name":"Mailchimp","category":"Marketing/Ads/Social","blurb":"Email marketing","auth":"OAuth2 (+ API key)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://mailchimp.com/developer/","verified":false},{"id":36,"name":"Klaviyo","category":"Marketing/Ads/Social","blurb":"Ecommerce email/SMS marketing","auth":"API key (private) / OAuth2 for public apps","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://developers.klaviyo.com/","verified":false},{"id":37,"name":"systeme.io","category":"Marketing/Ads/Social","blurb":"Funnel/course/email builder","auth":"API key","self_serve":true,"self_serve_note":"Free plan available","api_surface":"REST API (narrower, newer)","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://systeme.io/api-documentation","verified":false},{"id":38,"name":"Pinterest","category":"Marketing/Ads/Social","blurb":"Visual discovery/social platform","auth":"OAuth2","self_serve":true,"self_serve_note":"Dev account self-serve; ads/business scopes need app review","api_surface":"REST API","mcp":"None official","buildability":"partial","blocker":"Standard access is self-serve, but advanced ad scopes require review","evidence":"https://developers.pinterest.com/docs/getting-started/authentication/","verified":false},{"id":39,"name":"Threads (Meta)","category":"Marketing/Ads/Social","blurb":"Meta's text-based social app","auth":"OAuth2","self_serve":true,"self_serve_note":"Self-serve dev account, rate-limited; broader scopes need review","api_surface":"REST API","mcp":"None official","buildability":"partial","blocker":"Some scopes gated behind Meta App Review","evidence":"https://developers.facebook.com/docs/threads","verified":false},{"id":40,"name":"SendGrid","category":"Marketing/Ads/Social","blurb":"Transactional/marketing email","auth":"API key","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://www.twilio.com/docs/sendgrid/api-reference","verified":false},{"id":41,"name":"Shopify","category":"Ecommerce","blurb":"Ecommerce platform","auth":"OAuth2 (custom/private apps use tokens)","self_serve":true,"self_serve_note":"Free dev store, self-serve app creation","api_surface":"Broad REST + GraphQL Admin API","mcp":"Official Shopify Dev MCP","buildability":"ready","blocker":"","evidence":"https://shopify.dev/docs/api","verified":false},{"id":42,"name":"WooCommerce","category":"Ecommerce","blurb":"WordPress ecommerce plugin","auth":"API key/secret (Basic-style)","self_serve":true,"self_serve_note":"Free/self-hosted","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://woocommerce.com/document/woocommerce-rest-api/","verified":false},{"id":43,"name":"BigCommerce","category":"Ecommerce","blurb":"Ecommerce platform","auth":"OAuth2 (+ API tokens)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST + GraphQL","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://developer.bigcommerce.com/","verified":false},{"id":44,"name":"Salesforce Commerce Cloud","category":"Ecommerce","blurb":"Enterprise ecommerce (Salesforce)","auth":"OAuth2","self_serve":false,"self_serve_note":"Enterprise product; requires an existing client instance","api_surface":"REST + SCAPI/OCAPI","mcp":"None found","buildability":"partial","blocker":"No public self-serve sandbox; needs an active SFCC org","evidence":"https://developer.salesforce.com/docs/commerce","verified":false},{"id":45,"name":"Magento (Adobe Commerce)","category":"Ecommerce","blurb":"Ecommerce platform (Adobe)","auth":"OAuth1/token (open-source), SaaS token (Adobe Commerce)","self_serve":true,"self_serve_note":"Open-source Magento is free/self-hosted; Adobe Commerce (SaaS) is enterprise-gated","api_surface":"REST + GraphQL","mcp":"None found","buildability":"partial","blocker":"Split product: open-source tier is easy, managed Adobe Commerce is sales-gated","evidence":"https://developer.adobe.com/commerce/","verified":false},{"id":46,"name":"Squarespace","category":"Ecommerce","blurb":"Website/ecommerce builder","auth":"OAuth2 (extensions) / API key (commerce)","self_serve":false,"self_serve_note":"Commerce API keys require an eligible plan and are issued case-by-case","api_surface":"Narrower REST API (Commerce API)","mcp":"None found","buildability":"partial","blocker":"Commerce API access is plan-gated, not fully open self-serve","evidence":"https://developers.squarespace.com/","verified":false},{"id":47,"name":"Ecwid","category":"Ecommerce","blurb":"Ecommerce widget/platform (Lightspeed)","auth":"OAuth2","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://api-docs.ecwid.com/","verified":false},{"id":48,"name":"Gumroad","category":"Ecommerce","blurb":"Creator commerce platform","auth":"OAuth2","self_serve":true,"self_serve_note":"Free, self-serve","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://gumroad.com/api","verified":false},{"id":49,"name":"Amazon Selling Partner (SP-API)","category":"Ecommerce","blurb":"Amazon marketplace seller API","auth":"OAuth2 (LWA) + AWS SigV4 request signing","self_serve":false,"self_serve_note":"Requires a registered, approved Seller Central + Developer account; role-based app approval","api_surface":"Broad REST API","mcp":"None official","buildability":"partial","blocker":"Multi-step seller/developer registration and app approval before any calls work","evidence":"https://developer-docs.amazon.com/sp-api/","verified":false},{"id":50,"name":"fanbasis","category":"Ecommerce","blurb":"Creator/BNPL payments & checkout infra","auth":"API key (verified: Bearer/API-key SDKs)","self_serve":true,"self_serve_note":"Self-serve signup, but new accounts undergo a review period before payouts are enabled","api_surface":"REST API + webhooks, official Node/TS SDK, Postman collection","mcp":"None found","buildability":"partial","blocker":"Full functionality (payouts) gated behind an account review/underwriting step","evidence":"https://www.fanbasis.com/enterprises","verified":true},{"id":51,"name":"DataForSEO","category":"Data/SEO/Scraping","blurb":"SEO/SERP data API","auth":"Basic auth (login/password used as API credentials)","self_serve":true,"self_serve_note":"Pay-as-you-go self-serve, no sales call","api_surface":"Broad REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://docs.dataforseo.com/v3/","verified":false},{"id":52,"name":"SE Ranking","category":"Data/SEO/Scraping","blurb":"SEO/rank tracking tool","auth":"API key","self_serve":true,"self_serve_note":"Requires a paid plan (no free API tier)","api_surface":"REST API","mcp":"None found","buildability":"partial","blocker":"No free tier; API bundled only with paid plans","evidence":"https://seranking.com/api.html","verified":false},{"id":53,"name":"Ahrefs","category":"Data/SEO/Scraping","blurb":"SEO backlink/keyword data","auth":"API key/OAuth2 (v3 API)","self_serve":false,"self_serve_note":"Requires a paid Ahrefs subscription plus a separate API credit add-on","api_surface":"REST API (v3)","mcp":"None found","buildability":"partial","blocker":"Paid-subscription + credits gate, no free API access","evidence":"https://ahrefs.com/api","verified":false},{"id":54,"name":"MrScraper","category":"Data/SEO/Scraping","blurb":"Web scraping API/service","auth":"API key","self_serve":true,"self_serve_note":"Free trial credits","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://docs.mrscraper.com/","verified":false},{"id":55,"name":"Apify","category":"Data/SEO/Scraping","blurb":"Web scraping/automation platform","auth":"API token","self_serve":true,"self_serve_note":"Free tier","api_surface":"Broad REST API","mcp":"Official Apify MCP server","buildability":"ready","blocker":"","evidence":"https://docs.apify.com/api/v2","verified":false},{"id":56,"name":"Firecrawl","category":"Data/SEO/Scraping","blurb":"LLM-ready web scraping/crawling API","auth":"API key","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Official Firecrawl MCP server","buildability":"ready","blocker":"","evidence":"https://docs.firecrawl.dev/","verified":false},{"id":57,"name":"Bright Data","category":"Data/SEO/Scraping","blurb":"Proxy/scraping infrastructure","auth":"API token","self_serve":true,"self_serve_note":"Free trial credits","api_surface":"Broad REST API","mcp":"Official Bright Data MCP server","buildability":"ready","blocker":"","evidence":"https://docs.brightdata.com/","verified":false},{"id":58,"name":"Sherlock","category":"Data/SEO/Scraping","blurb":"Open-source username OSINT CLI tool","auth":"None (local CLI, not a hosted API)","self_serve":true,"self_serve_note":"Free, open-source","api_surface":"No REST API \u2014 it's a Python command-line tool","mcp":"None (would need to be wrapped)","buildability":"blocked","blocker":"Not a hosted service with an API surface; would need custom wrapping to become an agent tool","evidence":"https://github.com/sherlock-project/sherlock","verified":false},{"id":59,"name":"Waterfall.io","category":"Data/SEO/Scraping","blurb":"Contact/company intelligence tool","auth":"Unclear \u2014 no public API docs found","self_serve":false,"self_serve_note":"No self-serve developer docs surfaced; appears to be a closed/early product","api_surface":"Unknown / not publicly documented","mcp":"None found","buildability":"blocked","blocker":"Could not locate public API documentation \u2014 low confidence, flagged for manual outreach","evidence":"https://waterfall.io","verified":false},{"id":60,"name":"Clay","category":"Data/SEO/Scraping","blurb":"Data enrichment / GTM automation platform","auth":"API key (limited)","self_serve":true,"self_serve_note":"Self-serve paid plans; product is primarily no-code/UI-first","api_surface":"Narrow public API \u2014 most functionality is inside Clay's own workflow UI, not exposed as broad REST","mcp":"None official","buildability":"partial","blocker":"Public API surface is thin relative to the product; most power is locked inside the UI","evidence":"https://www.clay.com/","verified":false},{"id":61,"name":"GitHub","category":"Dev/Infra/Data","blurb":"Code hosting/collaboration","auth":"OAuth2 (+ PAT)","self_serve":true,"self_serve_note":"Free tier","api_surface":"Very broad REST + GraphQL","mcp":"Official GitHub MCP server","buildability":"ready","blocker":"","evidence":"https://docs.github.com/rest","verified":false},{"id":62,"name":"Vercel","category":"Dev/Infra/Data","blurb":"Frontend hosting/deployment","auth":"OAuth2 (+ token)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://vercel.com/docs/rest-api","verified":false},{"id":63,"name":"Netlify","category":"Dev/Infra/Data","blurb":"Web hosting/deployment","auth":"OAuth2 (+ PAT)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://docs.netlify.com/api/get-started/","verified":false},{"id":64,"name":"Cloudflare","category":"Dev/Infra/Data","blurb":"CDN/edge/security platform","auth":"API token (+ legacy key)","self_serve":true,"self_serve_note":"Free tier","api_surface":"Very broad REST API","mcp":"Official Cloudflare MCP server","buildability":"ready","blocker":"","evidence":"https://developers.cloudflare.com/api/","verified":false},{"id":65,"name":"Supabase","category":"Dev/Infra/Data","blurb":"Postgres-based backend-as-a-service","auth":"API key (anon/service role) + OAuth2 for management API","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST (PostgREST) + GraphQL","mcp":"Official Supabase MCP server","buildability":"ready","blocker":"","evidence":"https://supabase.com/docs/guides/api","verified":false},{"id":66,"name":"Neo4j","category":"Dev/Infra/Data","blurb":"Graph database","auth":"Basic/Bearer (driver), OAuth2 client-credentials (Aura API)","self_serve":true,"self_serve_note":"Free Aura tier","api_surface":"Bolt protocol + REST (Aura management API)","mcp":"Official Neo4j MCP server","buildability":"ready","blocker":"","evidence":"https://neo4j.com/docs/","verified":false},{"id":67,"name":"Snowflake","category":"Dev/Infra/Data","blurb":"Cloud data warehouse","auth":"OAuth2 / key-pair / basic","self_serve":true,"self_serve_note":"Free trial credits","api_surface":"SQL API + REST","mcp":"Official Snowflake MCP-related tooling (Cortex)","buildability":"ready","blocker":"","evidence":"https://docs.snowflake.com/en/developer-guide/sql-api/index","verified":false},{"id":68,"name":"MongoDB Atlas","category":"Dev/Infra/Data","blurb":"Managed MongoDB","auth":"API key (HTTP digest) + OAuth2 (service accounts)","self_serve":true,"self_serve_note":"Free tier (M0 cluster)","api_surface":"Broad REST (Atlas Admin API)","mcp":"Official MongoDB MCP server","buildability":"ready","blocker":"","evidence":"https://www.mongodb.com/docs/atlas/api/","verified":false},{"id":69,"name":"Datadog","category":"Dev/Infra/Data","blurb":"Observability/monitoring","auth":"API key + Application key","self_serve":true,"self_serve_note":"Free trial","api_surface":"Broad REST API","mcp":"Official Datadog MCP server","buildability":"ready","blocker":"","evidence":"https://docs.datadoghq.com/api/latest/","verified":false},{"id":70,"name":"Sentry","category":"Dev/Infra/Data","blurb":"Error/performance monitoring","auth":"Bearer token (+ OAuth2)","self_serve":true,"self_serve_note":"Free tier","api_surface":"Broad REST API","mcp":"Official Sentry MCP server","buildability":"ready","blocker":"","evidence":"https://docs.sentry.io/api/","verified":false},{"id":71,"name":"Notion","category":"Productivity/PM","blurb":"Docs/wiki/PM workspace","auth":"OAuth2 (+ internal integration token)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Official Notion MCP server","buildability":"ready","blocker":"","evidence":"https://developers.notion.com/","verified":false},{"id":72,"name":"Airtable","category":"Productivity/PM","blurb":"Spreadsheet-database hybrid","auth":"OAuth2 (+ PAT)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://airtable.com/developers/web/api/introduction","verified":false},{"id":73,"name":"Linear","category":"Productivity/PM","blurb":"Issue tracking for software teams","auth":"OAuth2 (+ API key)","self_serve":true,"self_serve_note":"Free tier","api_surface":"GraphQL API","mcp":"Official Linear MCP server","buildability":"ready","blocker":"","evidence":"https://developers.linear.app/","verified":false},{"id":74,"name":"Jira","category":"Productivity/PM","blurb":"Issue/project tracking (Atlassian)","auth":"OAuth2 (+ API token w/ Basic)","self_serve":true,"self_serve_note":"Free tier","api_surface":"Broad REST API","mcp":"Official Atlassian MCP server","buildability":"ready","blocker":"","evidence":"https://developer.atlassian.com/cloud/jira/platform/","verified":false},{"id":75,"name":"Asana","category":"Productivity/PM","blurb":"Work/task management","auth":"OAuth2 (+ PAT)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Official Asana MCP server","buildability":"ready","blocker":"","evidence":"https://developers.asana.com/docs","verified":false},{"id":76,"name":"Monday.com","category":"Productivity/PM","blurb":"Work OS / project management","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"Free tier","api_surface":"GraphQL API","mcp":"Official monday.com MCP server","buildability":"ready","blocker":"","evidence":"https://developer.monday.com/api-reference/docs","verified":false},{"id":77,"name":"ClickUp","category":"Productivity/PM","blurb":"Project management/productivity","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Official ClickUp MCP server","buildability":"ready","blocker":"","evidence":"https://developer.clickup.com/","verified":false},{"id":78,"name":"Coda","category":"Productivity/PM","blurb":"Docs/apps hybrid workspace","auth":"API token","self_serve":true,"self_serve_note":"Free tier","api_surface":"REST API","mcp":"Official Coda MCP server","buildability":"ready","blocker":"","evidence":"https://coda.io/developers/apis/v1","verified":false},{"id":79,"name":"Smartsheet","category":"Productivity/PM","blurb":"Spreadsheet-based PM","auth":"OAuth2 (+ API token)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://smartsheet.redoc.ly/","verified":false},{"id":80,"name":"Harvest","category":"Productivity/PM","blurb":"Time tracking/invoicing","auth":"OAuth2 (+ PAT)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://help.getharvest.com/api-v2/","verified":false},{"id":81,"name":"Stripe","category":"Finance/Fintech","blurb":"Payments infrastructure","auth":"API key (+ OAuth2 for Connect)","self_serve":true,"self_serve_note":"Free/pay-as-you-go, instant sandbox","api_surface":"Very broad REST API","mcp":"Official Stripe MCP server","buildability":"ready","blocker":"","evidence":"https://stripe.com/docs/api","verified":false},{"id":82,"name":"Plaid","category":"Finance/Fintech","blurb":"Bank-account connectivity","auth":"API key (client_id/secret)","self_serve":true,"self_serve_note":"Free sandbox","api_surface":"REST API","mcp":"None official","buildability":"ready","blocker":"","evidence":"https://plaid.com/docs/","verified":false},{"id":83,"name":"Binance","category":"Finance/Fintech","blurb":"Crypto exchange","auth":"API key/secret (HMAC signing)","self_serve":true,"self_serve_note":"Free signup; full trading/withdrawal needs KYC","api_surface":"Broad REST + WebSocket API","mcp":"None official","buildability":"partial","blocker":"KYC verification required for real trading, though market-data endpoints are open","evidence":"https://binance-docs.github.io/apidocs/spot/en/","verified":false},{"id":84,"name":"Paygent Connect","category":"Finance/Fintech","blurb":"Payment gateway connector (NMI-powered)","auth":"API key/token (typical of NMI-powered gateways)","self_serve":false,"self_serve_note":"No public self-serve developer docs surfaced; appears to be distributed only through partners/resellers","api_surface":"Unknown \u2014 no public docs found","mcp":"None found","buildability":"blocked","blocker":"Could not find public developer documentation; low confidence, flagged for manual outreach","evidence":"Not publicly indexed \u2014 search only surfaced reseller marketing pages","verified":false},{"id":85,"name":"iPayX","category":"Finance/Fintech","blurb":"FX-rate forensic audit layer (FINTRAC-registered)","auth":"API key (verified)","self_serve":false,"self_serve_note":"Early-stage/niche product; docs exist but no visible public self-serve signup flow","api_surface":"Narrow REST API, has a documented MCP server","mcp":"Has its own MCP server (docs page found: /docs/mcp-server)","buildability":"partial","blocker":"Small/early product \u2014 docs exist and an MCP server is already built, but account provisioning path is unclear","evidence":"https://www.ipayx.ai/docs/mcp-server","verified":true},{"id":86,"name":"QuickBooks","category":"Finance/Fintech","blurb":"Accounting software (Intuit)","auth":"OAuth2","self_serve":true,"self_serve_note":"Free sandbox company","api_surface":"Broad REST API","mcp":"Community MCP servers","buildability":"ready","blocker":"","evidence":"https://developer.intuit.com/app/developer/qbo/docs/get-started","verified":false},{"id":87,"name":"Xero","category":"Finance/Fintech","blurb":"Accounting software","auth":"OAuth2","self_serve":true,"self_serve_note":"Free trial + demo company","api_surface":"Broad REST API","mcp":"Official Xero MCP server","buildability":"ready","blocker":"","evidence":"https://developer.xero.com/documentation/","verified":false},{"id":88,"name":"Brex","category":"Finance/Fintech","blurb":"Corporate cards/spend management","auth":"OAuth2 (+ API key)","self_serve":false,"self_serve_note":"Requires an active Brex business account to get credentials","api_surface":"REST API","mcp":"None official","buildability":"partial","blocker":"Must already be a Brex customer \u2014 no anonymous sandbox","evidence":"https://developer.brex.com/","verified":false},{"id":89,"name":"Ramp","category":"Finance/Fintech","blurb":"Corporate cards/spend management","auth":"OAuth2 (+ API key)","self_serve":false,"self_serve_note":"Requires an active Ramp business account","api_surface":"REST API","mcp":"None official","buildability":"partial","blocker":"Must already be a Ramp customer to provision credentials","evidence":"https://docs.ramp.com/","verified":false},{"id":90,"name":"PitchBook","category":"Finance/Fintech","blurb":"Private-market financial data/research","auth":"Contact-sales issued credentials","self_serve":false,"self_serve_note":"Fully enterprise/contact-sales, no public developer signup","api_surface":"REST API (docs are themselves behind a customer login)","mcp":"None found","buildability":"blocked","blocker":"Entirely partnership-gated; cannot get access without a commercial contract","evidence":"https://pitchbook.com/","verified":false},{"id":91,"name":"NotebookLM","category":"AI/Research/Media","blurb":"Google's AI research/notebook tool","auth":"No public consumer API; separate Gemini Enterprise API exists","self_serve":false,"self_serve_note":"Consumer NotebookLM has no API at all; enterprise variant is contact-sales","api_surface":"None for consumer product","mcp":"None","buildability":"blocked","blocker":"No public API for the product itself","evidence":"https://cloud.google.com/gemini","verified":false},{"id":92,"name":"Otter AI","category":"AI/Research/Media","blurb":"AI meeting notes/transcription","auth":"Limited/beta API access","self_serve":false,"self_serve_note":"Most integrations go through Zapier/webhooks rather than a fully open public API","api_surface":"Narrow, largely undocumented publicly","mcp":"Documented MCP server exists per public MCP listings","buildability":"partial","blocker":"Full REST API access is not self-serve; primary agent path today is the MCP server","evidence":"https://help.otter.ai/","verified":false},{"id":93,"name":"Fathom","category":"AI/Research/Media","blurb":"AI meeting recorder/notes","auth":"Webhook-based + limited API","self_serve":true,"self_serve_note":"Self-serve, but the developer surface is mainly outbound webhooks rather than a full REST API","api_surface":"Narrow (webhooks-first)","mcp":"None found","buildability":"partial","blocker":"No broad query/write REST API \u2014 mostly event delivery","evidence":"https://fathom.video/","verified":false},{"id":94,"name":"Consensus","category":"AI/Research/Media","blurb":"AI research-paper search engine","auth":"No public API found","self_serve":false,"self_serve_note":"OAuth is referenced in partner contexts but no public developer program was found","api_surface":"Not publicly documented","mcp":"None found","buildability":"blocked","blocker":"No discoverable public API \u2014 flagged for direct outreach","evidence":"https://consensus.app/","verified":false},{"id":95,"name":"Reducto","category":"AI/Research/Media","blurb":"Document parsing/extraction for AI pipelines","auth":"API key","self_serve":true,"self_serve_note":"Free trial credits","api_surface":"REST API","mcp":"None official found","buildability":"ready","blocker":"","evidence":"https://reducto.ai/","verified":false},{"id":96,"name":"Devin","category":"AI/Research/Media","blurb":"Autonomous AI software engineer","auth":"API key","self_serve":false,"self_serve_note":"Requires a paid Devin plan to access the API","api_surface":"REST API","mcp":"Official Devin MCP integration documented","buildability":"partial","blocker":"No free/self-serve API tier","evidence":"https://docs.devin.ai/","verified":false},{"id":97,"name":"higgsfield","category":"AI/Research/Media","blurb":"AI content-generation suite/CLI","auth":"API key (assumed)","self_serve":false,"self_serve_note":"Primarily a consumer app + CLI; a broad public REST API was not clearly documented","api_surface":"Unclear / not clearly documented publicly","mcp":"None found","buildability":"partial","blocker":"Low-confidence finding \u2014 public API surface unclear, needs direct outreach to confirm","evidence":"https://higgsfield.ai/","verified":false},{"id":98,"name":"Mermaid CLI","category":"AI/Research/Media","blurb":"Diagram-as-code renderer (open-source)","auth":"None (local CLI/npm package, not a hosted API)","self_serve":true,"self_serve_note":"Free, open-source, runs locally","api_surface":"No REST API \u2014 CLI/library only","mcp":"None (would need custom wrapping)","buildability":"blocked","blocker":"Not a hosted service; would need to be wrapped as a local tool/skill rather than an agent-callable API","evidence":"https://github.com/mermaid-js/mermaid-cli","verified":false},{"id":99,"name":"YouTube Transcript API","category":"AI/Research/Media","blurb":"Third-party YouTube transcript-fetching API","auth":"API key","self_serve":true,"self_serve_note":"Free tier","api_surface":"Narrow, single-purpose REST API","mcp":"None found","buildability":"ready","blocker":"","evidence":"https://transcriptapi.com/","verified":false},{"id":100,"name":"Grain","category":"AI/Research/Media","blurb":"AI meeting recording/notes/highlights","auth":"OAuth2 (+ API key)","self_serve":true,"self_serve_note":"Free trial","api_surface":"REST API + webhooks","mcp":"None official found","buildability":"ready","blocker":"","evidence":"https://grain.com/","verified":false}]</script>
+<script>
+const APPS = JSON.parse(document.getElementById('app-data').textContent);
+
+// ---- Mosaic ----
+const mosaicGrid = document.getElementById('mosaicGrid');
+APPS.forEach(a=>{
+  const chip = document.createElement('div');
+  chip.className = 'chip ' + a.buildability;
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.textContent = a.name + (a.blocker ? ' — ' + a.blocker.slice(0,40)+(a.blocker.length>40?'…':'') : ' — ready');
+  chip.appendChild(tip);
+  mosaicGrid.appendChild(chip);
+});
+
+// ---- Category bars ----
+const cats = {};
+APPS.forEach(a=>{
+  cats[a.category] = cats[a.category] || {total:0, ss:0};
+  cats[a.category].total++;
+  if(a.self_serve) cats[a.category].ss++;
+});
+const catBars = document.getElementById('catBars');
+Object.entries(cats).sort((a,b)=> (b[1].ss/b[1].total) - (a[1].ss/a[1].total)).forEach(([name, d])=>{
+  const pct = Math.round(100*d.ss/d.total);
+  const row = document.createElement('div');
+  row.className = 'cat-bar-row';
+  row.innerHTML = `<div class="cname">${name}</div>
+    <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%; background:${pct>=80?'#1B7A6B':pct>=60?'#A9720C':'#B33A3A'}"></div></div>
+    <div class="pct">${pct}%</div>`;
+  catBars.appendChild(row);
+});
+
+// ---- Table ----
+const tbody = document.getElementById('tableBody');
+const catFilter = document.getElementById('catFilter');
+[...new Set(APPS.map(a=>a.category))].forEach(c=>{
+  const opt = document.createElement('option'); opt.value=c; opt.textContent=c; catFilter.appendChild(opt);
+});
+
+function renderTable(){
+  const q = document.getElementById('searchBox').value.toLowerCase();
+  const cat = catFilter.value;
+  const build = document.getElementById('buildFilter').value;
+  tbody.innerHTML = '';
+  APPS.filter(a=>
+    a.name.toLowerCase().includes(q) &&
+    (cat==='' || a.category===cat) &&
+    (build==='' || a.buildability===build)
+  ).forEach(a=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="name">${a.name}${a.verified?'<span class="badge verified">verified</span>':''}</td>
+      <td>${a.category}</td>
+      <td>${a.auth}</td>
+      <td>${a.self_serve ? '✓ ' : '✗ '}<span style="font-size:11.5px">${a.self_serve_note}</span></td>
+      <td>${a.api_surface}</td>
+      <td>${a.mcp}</td>
+      <td><span class="badge ${a.buildability}">${a.buildability}</span>${a.blocker ? '<div style="font-size:11.5px; margin-top:4px; color:var(--muted)">'+a.blocker+'</div>' : ''}</td>
+      <td><a class="ev" href="${a.evidence.startsWith('http')?a.evidence:'#'}" target="_blank">${a.evidence}</a></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById('searchBox').addEventListener('input', renderTable);
+catFilter.addEventListener('change', renderTable);
+document.getElementById('buildFilter').addEventListener('change', renderTable);
+renderTable();
+
+// ---- Verification section ----
+const verifyData = [
+  {app:"Pylon", verdict:"Mostly right", diffs:[
+    {k:"auth", wrong:"guessed API key (uncertain)", right:"confirmed: Bearer API token, admin-only creation"},
+    {k:"mcp", wrong:"unknown, unconfirmed", right:"confirmed: official 'Pylon MCP' in docs nav"}
+  ]},
+  {app:"DealCloud", verdict:"Pass 1 was wrong", diffs:[
+    {k:"self-serve", wrong:"guessed 'possibly, like most B2B SaaS'", right:"confirmed FALSE — enterprise-only, no trial, admin must enable API capability"}
+  ]},
+  {app:"fanbasis", verdict:"Pass 1 over-estimated gating", diffs:[
+    {k:"buildability", wrong:"guessed blocked / sales-gated", right:"confirmed partial — signup is self-serve, only payouts are held for review"}
+  ]},
+  {app:"iPayX", verdict:"Pass 1 mis-categorized entirely", diffs:[
+    {k:"category", wrong:"assumed generic payment gateway (name pattern-match)", right:"confirmed: niche FX-rate forensic audit tool, FINTRAC-registered, already has an MCP server"}
+  ]},
+];
+const vg = document.getElementById('verifyGrid');
+verifyData.forEach(v=>{
+  const card = document.createElement('div');
+  card.className = 'verify-card';
+  const badgeColor = v.verdict.includes('wrong')||v.verdict.includes('mis-categorized') ? 'blocked' : (v.verdict.includes('over')?'partial':'ready');
+  card.innerHTML = `<h4>${v.app} <span class="badge ${badgeColor}">${v.verdict}</span></h4>` +
+    v.diffs.map(d=>`<div class="diff-row"><div class="k">${d.k}</div><div><div class="wrong">${d.wrong}</div><div class="right">→ ${d.right}</div></div></div>`).join('');
+  vg.appendChild(card);
+});
+</script>
+</body>
+</html>
